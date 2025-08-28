@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { db } from "../firebaseConfig";
 import { collection, addDoc } from "firebase/firestore";
 import {
@@ -20,15 +20,52 @@ import {
   DialogContent,
   DialogActions,
   CircularProgress,
+  Tooltip
 } from "@mui/material";
+import MobilePreview from "../components/MobilePreview";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from "@mui/icons-material/Add";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
+import { Card, Stack, InputAdornment } from "@mui/material"
+
+type FieldHelpHeaderProps = {
+  title: string;
+  help: string;
+  sx?: any;
+};
+
+const HELP = {
+  quizName: "Nome que aparece no app e nas listagens.",
+  isPaginated: "Se ativo, divide o questionário em telas.",
+  separatedByQuestion: "Mostra uma pergunta por tela.",
+  questionsPerPage: "Define quantas perguntas aparecem por tela.",
+  variableName: "Identificador único (sem espaços/acentos). Usado como chave no app/Firestore.",
+  displayText: "Título curto mostrado acima do campo no aplicativo.",
+  sensitive: "Marca esta resposta como sensível (pode limitar quem pode ver/exportar).",
+  label: "Rótulo detalhado exibido no app (instrução curta).",
+  description: "Texto auxiliar/ajuda mostrado abaixo do campo.",
+  options: "Lista de valores que o usuário pode escolher.",
+  sliderMin: "Limite inferior do slider.",
+  sliderMax: "Limite superior do slider (deve ser maior que o mínimo).",
+};
+
 
 const FormBuilder = () => {
+  const makeField = () => ({
+    id: crypto.randomUUID(),  
+    variableName: "",
+    displayText: "",
+    sensitive: false,
+    type: "",
+    label: "",
+    description: "",
+    options: [""],
+    min: null,
+    max: null,
+  })
+
   const [formType, setFormType] = useState("");
-  const [fields, setFields] = useState([
-    { variableName: "", displayText: "", sensitive: false, type: "", label: "", description: "", options: [""], min: null, max: null  },
-  ]);
+  const [fields, setFields] = useState([ makeField() ]);
   const [errors, setErrors] = useState<{ [key: number]: any }>({});
   const [formTypeError, setFormTypeError] = useState(false);
   const [quizName, setQuizName] = useState("");
@@ -40,14 +77,70 @@ const FormBuilder = () => {
   const [loading, setLoading] = useState(false);
   const [successDialog, setSuccessDialog] = useState(false);
 
+  
   const handleFieldChange = (index: number, key: string, value: any) => {
-    const updatedFields = [...fields];
-    updatedFields[index][key] = value;
-    setFields(updatedFields);
+    // const updatedFields = [...fields];
+    // updatedFields[index][key] = value;
+    // setFields(updatedFields);
 
-    // Remover erro ao preencher
-    setErrors((prevErrors) => ({ ...prevErrors, [index]: { ...prevErrors[index], [key]: false } }));
-  };
+    // // Remover erro ao preencher
+    // setErrors((prevErrors) => ({ ...prevErrors, [index]: { ...prevErrors[index], [key]: false } }));
+  setFields(prev => {
+    const next = [...prev];
+    const curr = { ...next[index] };
+
+    if (key === 'type') {
+      const nextType = value as any;
+
+      // se o tipo não mudou, não reseta nada
+      if (curr.type === nextType) return next;
+
+      // aplica o novo tipo
+      curr.type = nextType;
+
+      // zera apenas os campos que vêm DEPOIS do "Tipo do Campo"
+      curr.label = '';
+      curr.description = '';
+      curr.min = null;
+      curr.max = null;
+
+      // prepara opções (para tipos que usam) — manter 1 campo vazio
+      if (nextType === 'select' || nextType === 'list' || nextType === 'checkbox') {
+        curr.options = [''];
+      } else {
+        // pode manter o shape (['']) ou remover; ambas opções funcionam
+        curr.options = [''];
+      }
+
+      next[index] = curr;
+      return next;
+    }
+
+    // fluxo normal: apenas atualiza a chave editada
+    (curr as any)[key] = value;
+    next[index] = curr;
+    return next;
+  });
+
+  // limpar erros do campo editado
+  setErrors(prev => {
+    const prevIndexErrors = prev?.[index] ?? {};
+    const nextIndexErrors = { ...prevIndexErrors, [key]: false };
+
+    // se trocou o tipo, limpe os erros subsequentes também
+    if (key === 'type') {
+      delete nextIndexErrors.label;
+      delete nextIndexErrors.description;
+      delete nextIndexErrors.min;
+      delete nextIndexErrors.max;
+      delete nextIndexErrors.options;
+    }
+
+    return { ...prev, [index]: nextIndexErrors };
+  });
+};
+
+  
 
   const addField = () => {
     // Validação: impedir adicionar mais questões que o permitido
@@ -58,7 +151,9 @@ const FormBuilder = () => {
           return;
         }
       }
-    setFields([...fields, { variableName: "", displayText: "", sensitive: false, type: "", label: "", description: "", options: [""], min: null, max: null  }]);
+     const newIndex = fields.length; 
+     setFields(prev => [...prev, makeField()]);
+     setErrors(prev => ({ ...prev, [newIndex]: {} })); // evita “nascer com erro”
   };
 
   const addOption = (index: number) => {
@@ -78,8 +173,20 @@ const FormBuilder = () => {
   };
 
   const removeField = (index: number) => {
-    const updatedFields = fields.filter((_, i) => i !== index);
-    setFields(updatedFields);
+    // remove a questão
+    setFields(prev => prev.filter((_, i) => i !== index));
+
+    // realinha os índices de errors (como a lista muda de índice)
+    setErrors(prev => {
+      const next: { [k: number]: any } = {};
+      Object.keys(prev).forEach(k => {
+        const i = Number(k);
+        if (i === index) return; // descarta erros do removido
+        const newIdx = i > index ? i - 1 : i;
+        next[newIdx] = prev[i];
+      });
+      return next;
+    });
   };
 
   const handleOptionChange = (fieldIndex: number, optionIndex: number, value: string) => {
@@ -87,6 +194,10 @@ const FormBuilder = () => {
     updatedFields[fieldIndex].options[optionIndex] = value;
     setFields(updatedFields);
   };
+
+  useEffect(() => {
+    if (formType) setFormTypeError(false);
+  }, [formType]);
 
   const validateFields = () => {
     let valid = true;
@@ -125,7 +236,7 @@ const FormBuilder = () => {
       }
 
       // Validação para "Selecionável"
-      if (field.type === "select") {
+      if (field.type === "select" || field.type === "list" || field.type === "checkbox") {
         if (field.options.length === 0 || field.options.some((option) => option.trim() === "")) {
           newErrors[index].options = true;
           valid = false;
@@ -177,13 +288,26 @@ const FormBuilder = () => {
     }
     setLoading(true);
     try {
-      const formattedFields = fields.map((field) => {
-        const formattedField = { ...field };
-        
-        // Remover "options" se não for do tipo "select"
-        if (field.type !== "select") {
+      const formattedFields = fields.map((f) => {
+        const { id, ...field } = f; // remove id
+        const formattedField: any = { ...field };
+
+        // mantém options só para tipos que usam
+        if (field.type === "select" || field.type === "list" || field.type === "checkbox") {
+          formattedField.options = (field.options ?? []).map((o: string) => o.trim()).filter(Boolean);
+        } else {
           delete formattedField.options;
         }
+
+        // slider: garante números, remove nos demais
+        if (field.type === "slider") {
+          formattedField.min = field.min == null ? null : Number(field.min);
+          formattedField.max = field.max == null ? null : Number(field.max);
+        } else {
+          delete formattedField.min;
+          delete formattedField.max;
+        }
+
         return formattedField;
       });
 
@@ -202,10 +326,111 @@ const FormBuilder = () => {
       setLoading(false);
       setSuccessDialog(true);
       setFormType("");
-      setFields([{ variableName: "", displayText: "",sensitive: false, type: "", label: "", description: "", options: [""], min: "", max: "" }]);
+      setFields([ makeField() ]);
+      setErrors({});
     } catch (error) {
       console.error("Erro ao salvar o formulário:", error);
     }
+  };
+
+  const FieldHelpHeader: React.FC<FieldHelpHeaderProps> = ({ title, help, sx }) => (
+    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 2, ...sx }}>
+      <Typography variant="subtitle2">{title}</Typography>
+      <Tooltip title={help} arrow>
+        <IconButton size="small" tabIndex={-1}>
+          <HelpOutlineIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+
+  const PaginationSection: React.FC<{
+    isPaginated: boolean;
+    setIsPaginated: (v: boolean) => void;
+    separatedByQuestion: boolean;
+    setSeparatedByQuestion: (v: boolean) => void;
+    questionsPerPage: number;
+    setQuestionsPerPage: (v: number) => void;
+  }> = ({
+    isPaginated,
+    setIsPaginated,
+    separatedByQuestion,
+    setSeparatedByQuestion,
+    questionsPerPage,
+    setQuestionsPerPage,
+  }) => {
+    return (
+      <Card variant="outlined" sx={{ p: 2, mb: 2 }}>
+        {/* Header */}
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+          <Typography variant="subtitle1">Paginação</Typography>
+
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <Tooltip title={HELP.isPaginated} arrow>
+              <IconButton size="small" tabIndex={-1}>
+                <HelpOutlineIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+            <FormControlLabel
+              sx={{ m: 0 }}
+              control={
+                <Switch
+                  checked={isPaginated}
+                  onChange={(e) => setIsPaginated(e.target.checked)}
+                />
+              }
+              label="Questionário paginado?"
+            />
+          </Stack>
+        </Box>
+
+        {/* Conteúdo quando paginado */}
+        {isPaginated && (
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 2 }}>
+            {/* Modo de separação */}
+            <Box sx={{ flex: 1, minWidth: 240 }}>
+              <FieldHelpHeader title="Modo de separação" help={HELP.separatedByQuestion} />
+              <FormControlLabel
+                sx={{ mt: 1 }}
+                control={
+                  <Checkbox
+                    checked={separatedByQuestion}
+                    onChange={(e) => setSeparatedByQuestion(e.target.checked)}
+                  />
+                }
+                label="Separado por questão"
+              />
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                Quando ativo, mostra 1 pergunta por tela.
+              </Typography>
+            </Box>
+
+            {/* Quantidade por tela (só quando NÃO for separado por questão) */}
+            {!separatedByQuestion && (
+              <Box sx={{ flex: 1, minWidth: 240 }}>
+                <FieldHelpHeader title="Quantidade por tela" help={HELP.questionsPerPage} />
+                <TextField
+                  sx={{ mt: 1, maxWidth: 240 }}
+                  type="number"
+                  size="small"
+                  label="Quantidade por tela"
+                  value={questionsPerPage}
+                  onChange={(e) => {
+                    const n = Math.max(1, Number(e.target.value || 1));
+                    setQuestionsPerPage(n);
+                  }}
+                  InputProps={{
+                    inputProps: { min: 1 },
+                    endAdornment: <InputAdornment position="end">Qtd</InputAdornment>,
+                  }}
+                  helperText="Número de perguntas exibidas por página"
+                />
+              </Box>
+            )}
+          </Stack>
+        )}
+      </Card>
+    );
   };
 
   return (
@@ -214,60 +439,47 @@ const FormBuilder = () => {
         Criador de Formulários
       </Typography>
 
-      {/* Seletor de Tipo de Formulário */}
-      <FormControl fullWidth sx={{ mb: 2 }} error={formTypeError}>
-        <InputLabel>Tipo de Formulário</InputLabel>
-        <Select value={formType} label="Texto de Formulário" onChange={(e) => setFormType(e.target.value)}>
-          <MenuItem value="register">Registro de Usuário</MenuItem>
-          <MenuItem value="questionnaire">Registro de Questionário</MenuItem>
-        </Select>
-        {formTypeError && <Typography color="error">Campo obrigatório</Typography>}
-      </FormControl>
+   <Box sx={{ display: "grid", gridTemplateColumns: "1fr 400px", gap: 2 }}>
+        {/* COLUNA ESQUERDA: seu editor atual */}
+        <Box>
+          {/* Seletor de Tipo de Formulário */}
+          <FormControl fullWidth sx={{ mb: 2 }} error={formTypeError}>
+            <InputLabel>Tipo de Formulário</InputLabel>
+            <Select value={formType} label="Texto de Formulário" onChange={(e) => setFormType(e.target.value)}>
+              <MenuItem value="register">Registro de Usuário</MenuItem>
+              <MenuItem value="questionnaire">Registro de Questionário</MenuItem>
+            </Select>
+            {formTypeError && <Typography color="error">Campo obrigatório</Typography>}
+          </FormControl>
 
-      {/* Campos adicionais para Questionário */}
-      {formType === "questionnaire" && (
-        <>
-          <TextField
-            fullWidth
-            label="Nome do Questionário"
-            value={quizName}
-            onChange={(e) => setQuizName(e.target.value)}
-            sx={{ mb: 2 }}
-          />
+          {/* Campos adicionais para Questionário */}
+          {formType === "questionnaire" && (
+      <>
+        <FieldHelpHeader title="Nome do Questionário" help={HELP.quizName} />
+        <TextField
+          fullWidth
+          label="Nome do Questionário"
+          value={quizName}
+          onChange={(e) => setQuizName(e.target.value)}
+          sx={{ mb: 2, mt: 1 }}
+        />
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <FormControlLabel
-              control={<Switch checked={isPaginated} onChange={(e) => setIsPaginated(e.target.checked)} />}
-              label="Questionário Paginado?"
-            />
-
-            {isPaginated && (
-              <>
-                <FormControlLabel
-                  control={<Checkbox checked={separatedByQuestion} onChange={(e) => setSeparatedByQuestion(e.target.checked)} />}
-                  label="Separado por questão"
-                />
-
-                {!separatedByQuestion && (
-                  <TextField
-                    type="number"
-                    label="Separado por Quantidade de Questões"
-                    value={questionsPerPage}
-                    size="small"
-                    onChange={(e) => setQuestionsPerPage(Number(e.target.value))}
-                    sx={{ width: 250, mb: 2 }}
-                  />
-                )}
-              </>
-            )}
-          </Box>
-        </>
-      )}
+        <PaginationSection
+          isPaginated={isPaginated}
+          setIsPaginated={setIsPaginated}
+          separatedByQuestion={separatedByQuestion}
+          setSeparatedByQuestion={setSeparatedByQuestion}
+          questionsPerPage={questionsPerPage}
+          setQuestionsPerPage={setQuestionsPerPage}
+        />
+      </>
+    )}
 
       {/* Lista de Campos */}
       {fields.map((field, index) => (
-        <Box key={index} sx={{ border: "1px solid #ccc", borderRadius: 2, p: 2, mb: 2 }}>
+        <Box key={field.id} sx={{ border: "1px solid #ccc", borderRadius: 2, p: 2, mb: 2 }}>
           <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
+            <FieldHelpHeader title="Nome da Variável" help={HELP.variableName} />
             <TextField
               fullWidth
               label="Nome da Variável"
@@ -276,7 +488,7 @@ const FormBuilder = () => {
               error={!!errors[index]?.variableName}
               helperText={errors[index]?.variableName ? "Campo obrigatório" : ""}
             />
-
+            <FieldHelpHeader title="Texto Apresentado" help={HELP.displayText} />
             <TextField
               fullWidth
               label="Texto Apresentado"
@@ -287,6 +499,7 @@ const FormBuilder = () => {
             />
           </Box>
           <FormControl fullWidth sx={{ mb: 2  }} error={errors[index]?.type}>
+            <FieldHelpHeader title="Variável Sensível" help={HELP.sensitive} />
             <FormControlLabel
               control={
                 <Checkbox
@@ -309,14 +522,16 @@ const FormBuilder = () => {
               <MenuItem value="select">Selecionável</MenuItem>
               <MenuItem value="date">Data</MenuItem>
               <MenuItem value="slider">Slider</MenuItem>
+              <MenuItem value="list">Seleção por listagem</MenuItem>
               <MenuItem value="checkbox">Checkbox</MenuItem>
             </Select>
             {errors[index]?.type && <Typography color="error">Campo obrigatório</Typography>}
           </FormControl>
             {/* Campos Dinâmicos para "Selecionável" */}
-          {field.type === "select" && (
+          {(field.type === "select" || field.type === "list" || field.type === "checkbox") && (
             <>
-              <Typography variant="subtitle1" sx={{mb: 1}}>Opções:</Typography>
+              <FieldHelpHeader title="Opções" help={HELP.options} />
+              <Typography variant="subtitle1" sx={{mb: 1}}>Adicione novos valores:</Typography>
               {field.options.map((option, optionIndex) => (
                 <Box key={optionIndex} sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
                   <TextField
@@ -345,23 +560,31 @@ const FormBuilder = () => {
           {/* Campos Dinâmicos para "Slider" */}
           {field.type === "slider" && (
             <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
-              <TextField fullWidth 
-                type="number" 
-                label="Valor Mínimo" 
-                value={field.min} 
-                onChange={(e) => handleFieldChange(index, "min", e.target.value)}  
-                error={!!errors[index]?.min}
-                helperText={errors[index]?.min}/>
-              <TextField fullWidth 
-                type="number" 
-                label="Valor Máximo" 
-                value={field.max} 
-                onChange={(e) => 
-                handleFieldChange(index, "max", e.target.value)} 
-                error={!!errors[index]?.max}
-                helperText={errors[index]?.max}/>
+               <Box sx={{ flex: 1 }}>
+                 <FieldHelpHeader title="Valor Mínimo" help={HELP.sliderMin} />
+                <TextField fullWidth 
+                  type="number" 
+                  label="Valor Mínimo" 
+                  value={field.min} 
+                  onChange={(e) => handleFieldChange(index, "min", e.target.value)}  
+                  error={!!errors[index]?.min}
+                  helperText={errors[index]?.min}/>
+               </Box>
+              <Box sx={{ flex: 1 }}>
+                <FieldHelpHeader title="Valor Máximo" help={HELP.sliderMax} />
+                <TextField fullWidth 
+                  type="number" 
+                  label="Valor Máximo" 
+                  value={field.max} 
+                  onChange={(e) => 
+                  handleFieldChange(index, "max", e.target.value)} 
+                  error={!!errors[index]?.max}
+                  helperText={errors[index]?.max}/>
+              </Box>
+              
             </Box>
           )}
+          <FieldHelpHeader title="Texto do Campo" help={HELP.label} />
           <TextField
             fullWidth
             label="Texto do Campo"
@@ -369,9 +592,9 @@ const FormBuilder = () => {
             onChange={(e) => handleFieldChange(index, "label", e.target.value)}
             error={errors[index]?.label}
             helperText={errors[index]?.label ? "Campo obrigatório" : ""}
-            sx={{ mb: 2 }}
+            sx={{ mb: 2, mt: 1 }}
           />
-
+          <FieldHelpHeader title="Explicação do Campo" help={HELP.description} />
           <TextField
             fullWidth
             label="Explicação do Campo"
@@ -379,7 +602,7 @@ const FormBuilder = () => {
             onChange={(e) => handleFieldChange(index, "description", e.target.value)}
             error={errors[index]?.description}
             helperText={errors[index]?.description ? "Campo obrigatório" : ""}
-            sx={{ mb: 2 }}
+            sx={{ mb: 2, mt: 1 }}
           />
 
           <IconButton onClick={() => removeField(index)} color="error">
@@ -396,6 +619,17 @@ const FormBuilder = () => {
       <Button variant="contained" color="success" onClick={saveForm} sx={{ mt: 2 }}>
         Salvar Formulário
       </Button>
+      </Box>
+       <Box>
+          <MobilePreview
+            title={quizName || "Questionário"}
+            fields={fields as any}
+            isPaginated={isPaginated}
+            separatedByQuestion={separatedByQuestion}
+            questionsPerPage={isPaginated && !separatedByQuestion ? questionsPerPage : null}
+          />
+        </Box>
+      </Box>
 
     {/* Modal de erro */}
     <Dialog open={showModal} onClose={() => setShowModal(false)}>
