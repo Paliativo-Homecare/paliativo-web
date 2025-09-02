@@ -71,6 +71,14 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           </ListItemButton>
         </ListItem>
         <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate('/manage-posts')}>
+            <ListItemIcon>
+              <VisibilityIcon />
+            </ListItemIcon>
+            <ListItemText primary="Visualizar Postagens" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
           <ListItemButton onClick={() => navigate('/form-builder')}>
             <ListItemIcon>
               <ArticleIcon />

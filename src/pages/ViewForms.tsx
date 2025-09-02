@@ -1,26 +1,57 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { db } from "../firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
 import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
+  AccordionActions,
   Typography,
   Container,
   CircularProgress,
   Box,
+  Button,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
+type Field = {
+  variableName: string;
+  type: string;
+  label: string;
+  description: string;
+  sensitive?: boolean;
+};
+
+type FormDoc = {
+  id: string;
+  formType: 'register' | 'questionnaire' | string;
+  quizName?: string;
+  isPaginated?: boolean;
+  separatedByQuestion?: boolean;
+  questionsPerPage?: number | null;
+  fields: Field[]; // <- sempre presente após normalizar
+};
+
 const ViewForms = () => {
-  const [forms, setForms] = useState<any[]>([]);
+  const [forms, setForms] = useState<FormDoc[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchForms = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, "forms"));
-        const formList = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        const qs = await getDocs(collection(db, "forms"));
+        const formList: FormDoc[] = qs.docs.map((doc) => {
+          const data: any = doc.data();
+          const fields: Field[] =
+            Array.isArray(data.fields) && data.fields.length
+              ? data.fields
+              : Array.isArray(data.formattedFields)
+              ? data.formattedFields
+              : [];
+          return { id: doc.id, ...data, fields };
+        });
         setForms(formList);
       } catch (error) {
         console.error("Erro ao buscar formulários:", error);
@@ -28,7 +59,6 @@ const ViewForms = () => {
         setLoading(false);
       }
     };
-
     fetchForms();
   }, []);
 
@@ -72,9 +102,9 @@ const ViewForms = () => {
               <Typography variant="subtitle1" sx={{ fontWeight: "bold", mt: 2 }}>
                 Campos do Formulário: 
               </Typography>
-              {form?.fields?.length > 0 ? (
-                form.fields.map((field: any, index: number) => (
-                  <Box key={index} sx={{ mt: 1, p: 1, border: "1px solid #ccc", borderRadius: 2 }}>
+              {form.fields.length ? (
+                form.fields.map((field, index) => (
+                  <Box key={field.variableName ?? index} sx={{ mt: 1, p: 1, border: "1px solid #ccc", borderRadius: 2 }}>
                     <Typography><strong>Nome da Variável:</strong> {field.variableName}</Typography>
                     <Typography><strong>Tipo:</strong> {field.type}</Typography>
                     <Typography><strong>Texto do Campo:</strong> {field.label}</Typography>
@@ -86,6 +116,12 @@ const ViewForms = () => {
                 <Typography>Nenhum campo cadastrado.</Typography>
               )}
             </AccordionDetails>
+
+            <AccordionActions>
+              <Button size="small" variant="contained" onClick={() => navigate(`/form-builder/${form.id}`)}>
+                Editar
+              </Button>
+            </AccordionActions>
           </Accordion>
         ))
       )}

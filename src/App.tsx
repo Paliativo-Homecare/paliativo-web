@@ -7,6 +7,7 @@ import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import FormBuilder from "./pages/FormBuilder";
 import FormPosts from "./pages/FormPosts";
+import ManagePosts from './pages/ManagePosts'
 import ViewForms from "./pages/ViewForms";
 import MainLayout from "./layouts/MainLayout";
 import UserList from "./pages/UserList";
@@ -69,12 +70,32 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/form-builder/:id"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <FormBuilder />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
            <Route
             path="/form-posts"
             element={
               <PrivateRoute>
                 <MainLayout>
                   <FormPosts />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/manage-posts"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <ManagePosts />
                 </MainLayout>
               </PrivateRoute>
             }

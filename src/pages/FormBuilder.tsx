@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { db } from "../firebaseConfig";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, doc, getDoc, updateDoc } from "firebase/firestore";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   Box,
   TextField,
@@ -77,7 +78,63 @@ const FormBuilder = () => {
   const [loading, setLoading] = useState(false);
   const [successDialog, setSuccessDialog] = useState(false);
 
-  
+  const { id: formId } = useParams();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const load = async () => {
+      if (!formId) return;
+      setLoading(true);
+      try {
+        const ref = doc(db, "forms", formId);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data: any = snap.data();
+
+          // 1) cabeçalho
+          setFormType(data.formType || "");
+          if (data.formType === "questionnaire") {
+            setQuizName(data.quizName || "");
+            setIsPaginated(!!data.isPaginated);
+            setSeparatedByQuestion(!!data.separatedByQuestion);
+            setQuestionsPerPage(
+              typeof data.questionsPerPage === "number" ? data.questionsPerPage : 2
+            );
+          } else {
+            setQuizName("");
+            setIsPaginated(false);
+            setSeparatedByQuestion(false);
+            setQuestionsPerPage(2);
+          }
+
+          // 2) fields: aceita 'fields' (preferido) ou 'formattedFields'
+          const rawFields: any[] = data.fields || data.formattedFields || [];
+          const withIds = rawFields.map((f) => ({
+            id: crypto.randomUUID(),
+            variableName: f.variableName || "",
+            displayText: f.displayText || "",
+            sensitive: !!f.sensitive,
+            type: f.type || "",
+            label: f.label || "",
+            description: f.description || "",
+            options: Array.isArray(f.options) ? f.options : [""],
+            min: f.min ?? null,
+            max: f.max ?? null,
+          }));
+
+          setFields(withIds.length ? withIds : [makeField()]);
+          setErrors({}); // limpa erros antigos
+        }
+      } catch (e) {
+        console.error("Erro ao carregar formulário:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, [formId]);
+
   const handleFieldChange = (index: number, key: string, value: any) => {
     // const updatedFields = [...fields];
     // updatedFields[index][key] = value;
