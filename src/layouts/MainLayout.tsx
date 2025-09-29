@@ -22,8 +22,8 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import ArticleIcon from '@mui/icons-material/Article';
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import PeopleIcon from '@mui/icons-material/People'; // ✅ Ícone de Usuários
-import BarChartIcon from '@mui/icons-material/BarChart'; // ✅ Ícone de Gráficos
+import PeopleIcon from '@mui/icons-material/People';
+import BarChartIcon from '@mui/icons-material/BarChart';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -32,7 +32,7 @@ interface MainLayoutProps {
 const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false); // Estado do Drawer
+  const [open, setOpen] = useState(false);
 
   const toggleDrawer = (newOpen: boolean) => () => {
     setOpen(newOpen);
@@ -40,28 +40,28 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
   const handleLogout = async () => {
     await auth.signOut();
-    navigate('/login'); // Redireciona para login após logout
+    navigate('/login');
   };
 
   const DrawerList = (
     <Box sx={{ width: 250 }} role="presentation" onClick={toggleDrawer(false)}>
       <List>
-        <ListItem disablePadding>
+        {/* <ListItem disablePadding>
           <ListItemButton onClick={() => navigate('/profile')}>
             <ListItemIcon>
               <AccountCircleIcon />
             </ListItemIcon>
             <ListItemText primary="Meu Perfil" />
           </ListItemButton>
-        </ListItem>
-        <ListItem disablePadding>
+        </ListItem> */}
+        {/* <ListItem disablePadding>
           <ListItemButton onClick={() => navigate('/register')}>
             <ListItemIcon>
               <PersonAddIcon />
             </ListItemIcon>
             <ListItemText primary="Cadastro" />
           </ListItemButton>
-        </ListItem>
+        </ListItem> */}
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate('/form-posts')}>
             <ListItemIcon>
@@ -105,7 +105,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         <ListItem disablePadding>
           <ListItemButton onClick={() => navigate('/charts')}>
             <ListItemIcon>
-              <BarChartIcon /> {/* ✅ Ícone de Gráficos */}
+              <BarChartIcon />
             </ListItemIcon>
             <ListItemText primary="Gráficos" />
           </ListItemButton>
@@ -127,7 +127,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
   return (
     <>
-      {/* AppBar com Menu */}
       <AppBar position="fixed">
         <Toolbar>
           <IconButton edge="start" color="inherit" aria-label="menu" onClick={toggleDrawer(true)}>
@@ -139,12 +138,10 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </Toolbar>
       </AppBar>
 
-      {/* Drawer Temporário */}
       <Drawer open={open} onClose={toggleDrawer(false)}>
         {DrawerList}
       </Drawer>
 
-      {/* Conteúdo da Página */}
       <Box component="main" sx={{ flexGrow: 1, p: 3, mt: 8 }}>
         {children}
       </Box>

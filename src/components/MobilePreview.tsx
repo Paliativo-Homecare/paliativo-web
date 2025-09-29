@@ -102,19 +102,56 @@ const FieldRendererPreview: React.FC<{
       )}
 
       {field.type === "select" && (
-        <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-          <InputLabel>Selecione</InputLabel>
-          <Select
-            label="Selecione"
-            value={value || ""}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            {(field.options ?? []).map((opt, i) => (
-              <MenuItem key={i} value={opt}>{opt}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-      )}
+      <FormControl fullWidth size="small" sx={{ mt: 1 }}>
+        <InputLabel>Selecione</InputLabel>
+        <Select
+          label="Selecione"
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          // ✅ mostra o valor selecionado com quebra de linha
+          renderValue={(selected) => (
+            <Box sx={{ whiteSpace: "normal", wordBreak: "break-word", lineHeight: 1.4 }}>
+              {selected
+                ? selected
+                : <Typography color="text.secondary">Selecione uma opção</Typography>}
+            </Box>
+          )}
+          sx={{
+            // ✅ faz o "campo" do Select aceitar múltiplas linhas
+            "& .MuiSelect-select": {
+              display: "block",
+              whiteSpace: "normal",
+              wordBreak: "break-word",
+              py: 1.25, // altura mais confortável pra 2+ linhas
+            },
+          }}
+          // ✅ itens do menu também sem truncar
+          MenuProps={{
+            PaperProps: {
+              sx: {
+                maxWidth: 480, // menu mais largo ajuda textos longos
+                "& .MuiMenuItem-root": {
+                  whiteSpace: "normal",
+                  wordBreak: "break-word",
+                  alignItems: "flex-start",
+                },
+              },
+            },
+          }}
+        >
+          {(field.options ?? []).map((opt, i) => (
+            <MenuItem key={i} value={opt}>
+              <ListItemText
+                primary={opt}
+                primaryTypographyProps={{
+                  sx: { whiteSpace: "normal", wordBreak: "break-word" },
+                }}
+              />
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    )}
 
       {field.type === "date" && (
         <TextField

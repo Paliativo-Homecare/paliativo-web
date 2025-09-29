@@ -10,8 +10,6 @@ const UserDetail = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    console.log('ok?');
-    
     const loadUserDetails = async () => {
       const userDetails = await fetchUserDetails(id!);
       if (userDetails) {
