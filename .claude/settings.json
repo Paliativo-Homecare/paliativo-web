@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm list *)",
+      "Bash(xargs grep -l \"field\\\\.type\\\\|fieldType\\\\|card-select\\\\|section\")",
+      "Bash(xargs wc -l)",
+      "Bash(awk '/^const FormBuilder/,0' src/pages/FormBuilder.tsx)",
+      "Bash(npm install *)",
+      "Bash(git stash *)",
+      "Skill(run)",
+      "Skill(run:*)",
+      "Bash(chromium-cli --help)",
+      "Bash(npx --no-install chromium-cli --help)",
+      "Bash(npm ls *)",
+      "Read(//e//**)",
+      "Bash(timeout 90 bash -c 'until curl -sf http://localhost:3000 >/dev/null; do sleep 2; done')",
+      "Read(//tmp/**)",
+      "Bash(node -e \"console.log\\(require.resolve\\('playwright'\\)\\)\")",
+      "Read(//c/Users/mathe/AppData/Local/ms-playwright/**)",
+      "Bash(mkdir -p \"C:/Users/mathe/AppData/Local/Temp/claude/e--paliativo-homecare-homecare-paliative-web/0e11a294-b5b5-4a52-945a-74f877c1f945/scratchpad/pw\")",
+      "Bash(npm init *)",
+      "Bash(node verify.js)",
+      "Bash(find \"/c/Users/mathe/AppData/Local/ms-playwright\" -iname \"chrome.exe\" 2>/dev/null)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\mathe\\tmp-firebase-script",
+      "C:\\Users\\mathe\\.claude\\projects\\e--paliativo-homecare-homecare-paliative-web"
+    ]
+  }
+}

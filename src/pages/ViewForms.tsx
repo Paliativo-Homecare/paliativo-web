@@ -14,6 +14,7 @@ import {
   Button,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { computePages } from "../utils/pagination";
 
 type Field = {
   variableName: string;
@@ -21,15 +22,15 @@ type Field = {
   label: string;
   description: string;
   sensitive?: boolean;
+  pageBreakBefore?: boolean;
 };
 
 type FormDoc = {
   id: string;
   formType: 'register' | 'questionnaire' | string;
   quizName?: string;
+  mandatory?: boolean;
   isPaginated?: boolean;
-  separatedByQuestion?: boolean;
-  questionsPerPage?: number | null;
   fields: Field[]; // <- sempre presente após normalizar
 };
 
@@ -87,14 +88,10 @@ const ViewForms = () => {
               {form.formType === "questionnaire" && (
                 <>
                   <Typography><strong>Nome do Questionário:</strong> {form.quizName}</Typography>
+                  <Typography><strong>Obrigatório:</strong> {form.mandatory ? "Sim" : "Não"}</Typography>
                   <Typography><strong>Questionário Paginado:</strong> {form.isPaginated ? "Sim" : "Não"}</Typography>
                   {form.isPaginated && (
-                    <>
-                      <Typography><strong>Separado por Questão:</strong> {form.separatedByQuestion ? "Sim" : "Não"}</Typography>
-                      {!form.separatedByQuestion && (
-                        <Typography><strong>Quantidade de Questões por Página:</strong> {form.questionsPerPage}</Typography>
-                      )}
-                    </>
+                    <Typography><strong>Páginas:</strong> {computePages(form.fields, true).length}</Typography>
                   )}
                 </>
               )}

@@ -1,5 +1,5 @@
 import { db } from "../firebaseConfig";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where, doc, getDoc } from "firebase/firestore";
 
 export const fetchQuestionnaireList = async () => {
     try {
@@ -19,6 +19,17 @@ export const fetchQuestionnaireList = async () => {
       return [];
     }
   };
+
+export const fetchFormById = async (formId: string): Promise<any | null> => {
+  try {
+    const snap = await getDoc(doc(db, "forms", formId));
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...snap.data() };
+  } catch (error) {
+    console.error("Erro ao buscar formulário:", error);
+    return null;
+  }
+};
 
 export const fetchGeneralQuestionnaireData = async (questionnaireName: string) => {
   try {

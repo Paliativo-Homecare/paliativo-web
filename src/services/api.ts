@@ -1,12 +1,13 @@
 import axios, { AxiosHeaders } from "axios";
 
-const ENV_BASE = 'https://unfulgent-isabell-centonical.ngrok-free.dev/api'
-
+// const ENV_BASE = 'https://unfulgent-isabell-centonical.ngrok-free.dev/api'
+const ENV_BASE = 'https://2ba1-2804-3d90-8283-a8a0-145a-8395-6fd0-3daa.ngrok-free.app/api'
+// const ENV_BASE = 'http://localhost:4000/api'
 const BASE_URL = ENV_BASE.replace(/\/+$/g, "");
 
 const API = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  timeout: 100000,
 });
 
 
@@ -30,6 +31,11 @@ API.interceptors.request.use(async (config) => {
     }
   } catch {
   }
+
+  if (!config.headers) {
+    config.headers = new AxiosHeaders();
+  }
+  (config.headers as any)["ngrok-skip-browser-warning"] = "true";
 
   const fullUrl = `${config.baseURL ?? ""}${config.url ?? ""}`;
   // console.log("[API →]", (config.method || "get").toUpperCase(), fullUrl);
