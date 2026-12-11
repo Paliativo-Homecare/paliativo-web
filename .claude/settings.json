@@ -20,7 +20,8 @@
       "Bash(mkdir -p \"C:/Users/mathe/AppData/Local/Temp/claude/e--paliativo-homecare-homecare-paliative-web/0e11a294-b5b5-4a52-945a-74f877c1f945/scratchpad/pw\")",
       "Bash(npm init *)",
       "Bash(node verify.js)",
-      "Bash(find \"/c/Users/mathe/AppData/Local/ms-playwright\" -iname \"chrome.exe\" 2>/dev/null)"
+      "Bash(find \"/c/Users/mathe/AppData/Local/ms-playwright\" -iname \"chrome.exe\" 2>/dev/null)",
+      "Bash(npx expo *)"
     ],
     "additionalDirectories": [
       "C:\\Users\\mathe\\tmp-firebase-script",

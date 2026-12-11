@@ -1,7 +1,7 @@
 import axios, { AxiosHeaders } from "axios";
 
 // const ENV_BASE = 'https://unfulgent-isabell-centonical.ngrok-free.dev/api'
-const ENV_BASE = 'https://2ba1-2804-3d90-8283-a8a0-145a-8395-6fd0-3daa.ngrok-free.app/api'
+const ENV_BASE = 'https://9cc2-2804-3d90-82a0-6700-4d18-f28c-9387-82ba.ngrok-free.app/api'
 // const ENV_BASE = 'http://localhost:4000/api'
 const BASE_URL = ENV_BASE.replace(/\/+$/g, "");
 
