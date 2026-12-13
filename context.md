@@ -75,7 +75,7 @@ Tipos definidos em `src/types/form.ts`.
 ```typescript
 Form {
   id?: string;
-  formType: "questionnaire" | "register";
+  formType: "questionnaire" | "register" | "scale"; // "scale": app Profissional, ver src/pages/FormBuilder/scale.ts
   quizName?: string;
   isPaginated?: boolean;
   separatedByQuestion?: boolean;

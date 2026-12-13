@@ -33,6 +33,8 @@ export const HELP = {
   listField: "Uma opção escolhida em uma lista de cartões.",
   checkboxField: "Uma ou mais opções podem ser marcadas.",
   sliderField: "Escolha de um valor dentro de um intervalo numérico.",
+  scoreRanges: "O app soma os valores das respostas e mostra a interpretação da faixa em que o escore cair. As duas pontas entram na faixa.",
+  optionValue: "Pontos que esta opção soma no escore da escala.",
 };
 
 export const COMMON_EMOJIS = [

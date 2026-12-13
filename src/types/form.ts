@@ -69,9 +69,25 @@ export interface IntroPage {
   showAlways?: boolean;
 }
 
+/** Faixa de interpretação do escore de uma escala (inclusiva nas duas pontas). */
+export interface ScoreRange {
+  min: number;
+  max: number;
+  label: string;
+}
+
 export interface Form {
   id?: string;
-  formType: "questionnaire" | "register";
+  /**
+   * "scale" existe para o app Paliativo Profissional: são escalas que a equipe de saúde aplica
+   * (ex.: PPS, ESAS), não questionários do paciente. O formato é lido pelo app; antes de mudar,
+   * veja src/pages/FormBuilder/scale.ts.
+   */
+  formType: "questionnaire" | "register" | "scale";
+  /** Só em escalas: quem aplica. Ausente vale para o profissional. */
+  audience?: "profissional";
+  /** Só em escalas: interpretação do escore. */
+  scoreRanges?: ScoreRange[];
   mandatory?: boolean;
   quizName?: string;
   isPaginated?: boolean;
