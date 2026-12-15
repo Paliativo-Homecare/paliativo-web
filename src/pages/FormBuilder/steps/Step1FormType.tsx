@@ -12,6 +12,7 @@ const Step1FormType: React.FC<Props> = ({ formType, setFormType, formTypeError }
     <Select value={formType} label="Tipo de Formulário" onChange={(e) => setFormType(e.target.value)}>
       <MenuItem value="register">Registro de Usuário</MenuItem>
       <MenuItem value="questionnaire">Registro de Questionário</MenuItem>
+      <MenuItem value="scale">Escala (app Profissional)</MenuItem>
     </Select>
     {formTypeError && <Typography color="error">Campo obrigatório</Typography>}
   </FormControl>

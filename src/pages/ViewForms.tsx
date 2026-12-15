@@ -27,7 +27,7 @@ type Field = {
 
 type FormDoc = {
   id: string;
-  formType: 'register' | 'questionnaire' | string;
+  formType: 'register' | 'questionnaire' | 'scale' | string;
   quizName?: string;
   mandatory?: boolean;
   isPaginated?: boolean;
@@ -77,12 +77,12 @@ const ViewForms = () => {
         forms.map((form) => (
           <Accordion key={form.id} sx={{ mb: 2 }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="h6">{form.formType === "register" ? "Registro de Usuário" : form.quizName || "Registro de Questionário"}</Typography>
+              <Typography variant="h6">{form.formType === "register" ? "Registro de Usuário" : form.quizName || (form.formType === "scale" ? "Escala" : "Registro de Questionário")}</Typography>
             </AccordionSummary>
 
             <AccordionDetails>
               <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>
-                Tipo: {form.formType === "register" ? "Registro de Usuário" : "Registro de Questionário"}
+                Tipo: {form.formType === "register" ? "Registro de Usuário" : form.formType === "scale" ? "Escala (app Profissional)" : "Registro de Questionário"}
               </Typography>
 
               {form.formType === "questionnaire" && (

@@ -29,6 +29,9 @@ type Props = {
   removeOption: (fieldIndex: number, optionIndex: number) => void;
   handleOptionImageUpload: (fieldIndex: number, optionIndex: number, file: File) => void;
   toggleOptionFreeText: (fieldIndex: number, optionLabel: string) => void;
+  /** Em escalas, cada opção tem um valor que soma no escore e não há resposta livre. */
+  isScale: boolean;
+  handleOptionValueChange: (fieldIndex: number, optionIndex: number, value: number | undefined) => void;
   pageNumber?: number;
   onOpenTypeGallery: () => void;
   onRemove: () => void;
@@ -41,7 +44,7 @@ type Props = {
 const FieldEditorCard: React.FC<Props> = ({
   field, index, errors,
   handleFieldChange, openEmojiPicker, handleOptionChange, addOption, removeOption, handleOptionImageUpload,
-  toggleOptionFreeText, pageNumber,
+  toggleOptionFreeText, isScale, handleOptionValueChange, pageNumber,
   onOpenTypeGallery, onRemove,
   canMoveUp, canMoveDown, onMoveUp, onMoveDown,
 }) => {
@@ -49,6 +52,22 @@ const FieldEditorCard: React.FC<Props> = ({
   const TypeIcon = catalogEntry?.icon;
   const reorder = (
     <ReorderControls canMoveUp={canMoveUp} canMoveDown={canMoveDown} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
+  );
+
+  const optionValueInput = (value: number | undefined, optionIndex: number) => (
+    <Tooltip title={HELP.optionValue}>
+      <TextField
+        size="small"
+        type="number"
+        label="Valor"
+        value={value ?? ""}
+        onChange={(e) =>
+          handleOptionValueChange(index, optionIndex, e.target.value === "" ? undefined : Number(e.target.value))
+        }
+        error={!!errors?.optionValues && value === undefined}
+        sx={{ width: 90, flexShrink: 0 }}
+      />
+    </Tooltip>
   );
 
   // ── SEÇÃO: card especial ──
@@ -200,7 +219,7 @@ const FieldEditorCard: React.FC<Props> = ({
             value={field.variableName}
             onChange={(e) => handleFieldChange(index, "variableName", e.target.value)}
             error={!!errors?.variableName}
-            helperText={errors?.variableName ? "Obrigatório" : ""}
+            helperText={typeof errors?.variableName === "string" ? errors.variableName : errors?.variableName ? "Obrigatório" : ""}
           />
           {/* emoji da pergunta */}
           <Tooltip title={HELP.icon}>
@@ -276,7 +295,7 @@ const FieldEditorCard: React.FC<Props> = ({
                   error={errors?.options}
                   helperText={errors?.options ? "Preencha todas as opções." : ""}
                 />
-                <Tooltip title="Permitir resposta livre nesta opção">
+                {isScale ? optionValueInput(option.value, optionIndex) : <Tooltip title="Permitir resposta livre nesta opção">
                   <IconButton
                     size="small"
                     onClick={() => toggleOptionFreeText(index, option.label)}
@@ -289,7 +308,7 @@ const FieldEditorCard: React.FC<Props> = ({
                   >
                     <EditNoteIcon fontSize="small" />
                   </IconButton>
-                </Tooltip>
+                </Tooltip>}
                 {(field.options ?? []).length > 1 && (
                   <IconButton onClick={() => removeOption(index, optionIndex)} color="error" size="small">
                     <DeleteIcon fontSize="small" />
@@ -351,7 +370,7 @@ const FieldEditorCard: React.FC<Props> = ({
                     />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Permitir resposta livre nesta opção">
+                {isScale ? optionValueInput(option.value, optionIndex) : <Tooltip title="Permitir resposta livre nesta opção">
                   <IconButton
                     size="small"
                     onClick={() => toggleOptionFreeText(index, option.label)}
@@ -364,7 +383,7 @@ const FieldEditorCard: React.FC<Props> = ({
                   >
                     <EditNoteIcon fontSize="small" />
                   </IconButton>
-                </Tooltip>
+                </Tooltip>}
                 {(field.options ?? []).length > 1 && (
                   <IconButton size="small" onClick={() => removeOption(index, optionIndex)} color="error">
                     <DeleteIcon fontSize="small" />
@@ -379,6 +398,10 @@ const FieldEditorCard: React.FC<Props> = ({
               <Typography color="error" variant="caption">Preencha o texto de todos os cards.</Typography>
             )}
           </>
+        )}
+
+        {errors?.optionValues && (
+          <Typography color="error" variant="caption">Informe o valor numérico de todas as opções.</Typography>
         )}
 
         {/* Slider */}

@@ -6,6 +6,7 @@ import { Field, FieldType } from "../../../types/form";
 import FieldEditorCard from "../components/FieldEditorCard";
 import FieldTypeGallery from "../components/FieldTypeGallery";
 import { EmojiTarget } from "../types";
+import { SCALE_FIELD_TYPES } from "../scale";
 import { computePages } from "../../../utils/pagination";
 
 type FieldWithId = Field & { id: string };
@@ -25,6 +26,8 @@ type Props = {
   handleOptionImageUpload: (fieldIndex: number, optionIndex: number, file: File) => void;
   toggleOptionFreeText: (fieldIndex: number, optionLabel: string) => void;
   isPaginated: boolean;
+  isScale: boolean;
+  handleOptionValueChange: (fieldIndex: number, optionIndex: number, value: number | undefined) => void;
 };
 
 const PageBreakDivider: React.FC<{
@@ -60,7 +63,7 @@ const PageBreakDivider: React.FC<{
 const Step3Questions: React.FC<Props> = ({
   fields, errors, handleFieldChange, addField, removeField, moveFieldUp, moveFieldDown,
   handleOptionChange, addOption, removeOption, openEmojiPicker, handleOptionImageUpload, toggleOptionFreeText,
-  isPaginated,
+  isPaginated, isScale, handleOptionValueChange,
 }) => {
   const [galleryTarget, setGalleryTarget] = useState<number | "new" | null>(null);
 
@@ -78,8 +81,9 @@ const Step3Questions: React.FC<Props> = ({
     <Box>
       <Typography variant="h6" gutterBottom>Perguntas</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Adicione as perguntas do questionário. Use as setas para reordenar — regras de lógica condicional e cores
-        de gráfico ficam na próxima etapa, opcional.
+        {isScale
+          ? "Adicione as perguntas da escala e o valor de cada opção: o app soma os valores para calcular o escore."
+          : "Adicione as perguntas do questionário. Use as setas para reordenar — regras de lógica condicional e cores de gráfico ficam na próxima etapa, opcional."}
       </Typography>
 
       {isPaginated && (
@@ -111,6 +115,8 @@ const Step3Questions: React.FC<Props> = ({
             removeOption={removeOption}
             handleOptionImageUpload={handleOptionImageUpload}
             toggleOptionFreeText={toggleOptionFreeText}
+            isScale={isScale}
+            handleOptionValueChange={handleOptionValueChange}
             pageNumber={isPaginated ? pageNumberByFieldId.get(field.id) : undefined}
             onOpenTypeGallery={() => setGalleryTarget(index)}
             onRemove={() => removeField(index)}
@@ -138,6 +144,7 @@ const Step3Questions: React.FC<Props> = ({
           <FieldTypeGallery
             value={typeof galleryTarget === "number" ? fields[galleryTarget]?.type : ""}
             onSelect={handleSelectType}
+            allowedTypes={isScale ? SCALE_FIELD_TYPES : undefined}
           />
         </DialogContent>
       </Dialog>

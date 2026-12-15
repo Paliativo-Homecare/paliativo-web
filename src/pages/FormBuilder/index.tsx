@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { db, storage } from "../../firebaseConfig";
 import { Field, FieldType, IntroPage, Metric } from "../../types/form";
-import { collection, addDoc, doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, addDoc, doc, getDoc, setDoc, deleteField } from "firebase/firestore";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useParams } from "react-router-dom";
 import {
+  Alert,
   Box,
   Button,
   Container,
@@ -27,6 +28,9 @@ import Step4LogicAndAnalysis from "./steps/Step4LogicAndAnalysis";
 import Step5Review from "./steps/Step5Review";
 import { normalizeOptions } from "./utils";
 import { EmojiTarget } from "./types";
+import {
+  buildScaleForm, scaleBounds, scaleFieldErrors, scoreRangesError, SCALE_FORM_TYPE, ScoreRangeDraft,
+} from "./scale";
 import { synthesizeLegacyPageBreaks } from "../../utils/pagination";
 
 const STEP_LABELS = ["Tipo", "Configurações Gerais", "Perguntas", "Lógica e Análise", "Revisão"];
@@ -57,6 +61,11 @@ const FormBuilder = () => {
   const [quizName, setQuizName] = useState("");
   const [mandatory, setMandatory] = useState(false);
   const [isPaginated, setIsPaginated] = useState(false);
+
+  // escala (app Profissional)
+  const [scoreRanges, setScoreRanges] = useState<ScoreRangeDraft[]>([]);
+  const [savedFormType, setSavedFormType] = useState(""); // tipo gravado do formulário em edição
+  const isScale = formType === SCALE_FORM_TYPE;
 
   // intro page
   const [introTitle, setIntroTitle] = useState("");
@@ -95,6 +104,15 @@ const FormBuilder = () => {
           const data: any = snap.data();
 
           setFormType(data.formType || "");
+          setSavedFormType(data.formType || "");
+          setScoreRanges(
+            (Array.isArray(data.scoreRanges) ? data.scoreRanges : []).map((r: any) => ({
+              id: crypto.randomUUID(),
+              min: typeof r.min === "number" ? r.min : null,
+              max: typeof r.max === "number" ? r.max : null,
+              label: r.label || "",
+            }))
+          );
           if (data.formType === "questionnaire") {
             setQuizName(data.quizName || "");
             setMandatory(!!data.mandatory);
@@ -108,7 +126,7 @@ const FormBuilder = () => {
             }
             if (data.fontSize) setFontSize(data.fontSize);
           } else {
-            setQuizName("");
+            setQuizName(data.formType === SCALE_FORM_TYPE ? data.quizName || "" : "");
             setMandatory(false);
             setIsPaginated(false);
           }
@@ -261,6 +279,16 @@ const FormBuilder = () => {
     });
   };
 
+  const handleOptionValueChange = (fieldIndex: number, optionIndex: number, value: number | undefined) => {
+    setFields((prev) => {
+      const next = [...prev];
+      const opts = [...(next[fieldIndex].options ?? [])];
+      opts[optionIndex] = { ...opts[optionIndex], value };
+      next[fieldIndex] = { ...next[fieldIndex], options: opts };
+      return next;
+    });
+  };
+
   const toggleOptionFreeText = (fieldIndex: number, optionLabel: string) => {
     setFields((prev) => {
       const next = [...prev];
@@ -406,9 +434,21 @@ const FormBuilder = () => {
       return false;
     }
 
-    if (fields.length === 0) {
+    if (isScale) {
+      const problem = quizName.trim() ? scoreRangesError(scoreRanges) : "O nome da escala é obrigatório.";
+      if (problem) {
+        setModalMessage(problem);
+        setShowModal(true);
+        setActiveStep(1);
+        return false;
+      }
+    }
+
+    if (isScale ? !fields.some((f) => f.type !== "section") : fields.length === 0) {
       setModalMessage(
-        formType === "questionnaire"
+        isScale
+          ? "Adicione pelo menos uma pergunta à escala."
+          : formType === "questionnaire"
           ? "Adicione pelo menos uma pergunta ao questionário."
           : "Adicione pelo menos um campo ao formulário."
       );
@@ -452,10 +492,21 @@ const FormBuilder = () => {
       }
     });
 
+    if (isScale) {
+      Object.entries(scaleFieldErrors(fields)).forEach(([i, fieldErrors]) => {
+        newErrors[Number(i)] = { ...newErrors[Number(i)], ...fieldErrors };
+        valid = false;
+      });
+    }
+
     setErrors(newErrors);
 
     if (!valid) {
-      setModalMessage("Existem campos obrigatórios não preenchidos nas perguntas. Revise as perguntas destacadas antes de salvar.");
+      setModalMessage(
+        isScale
+          ? "Revise as perguntas destacadas antes de salvar. Escalas só aceitam perguntas Selecionável, Seleção em Cards, Slider e Seção, e cada opção precisa de um valor."
+          : "Existem campos obrigatórios não preenchidos nas perguntas. Revise as perguntas destacadas antes de salvar."
+      );
       setShowModal(true);
       setActiveStep(2);
       return false;
@@ -540,7 +591,7 @@ const FormBuilder = () => {
           ? { title: introTitle.trim(), content: introContent.trim(), showAlways: introShowAlways }
           : undefined;
 
-      const formData: any = {
+      const formData: any = isScale ? buildScaleForm(quizName, fields, scoreRanges) : {
         formType,
         formattedFields,
         ...(formType === "questionnaire" && {
@@ -554,12 +605,21 @@ const FormBuilder = () => {
       };
 
       if (formId) {
+        // Ao trocar de/para escala, apaga o que só vale no outro tipo: o merge manteria os dois
+        // formatos, e a leitura prefere `fields` a `formattedFields`.
+        if (isScale && savedFormType !== SCALE_FORM_TYPE) {
+          ["formattedFields", "mandatory", "isPaginated", "introPage", "metrics"].forEach((k) => { formData[k] = deleteField(); });
+        } else if (!isScale && savedFormType === SCALE_FORM_TYPE) {
+          ["fields", "audience", "scoreRanges"].forEach((k) => { formData[k] = deleteField(); });
+        }
         await setDoc(doc(db, "forms", formId), formData, { merge: true });
       } else {
         await addDoc(collection(db, "forms"), formData);
       }
       setLoading(false);
       setSuccessDialog(true);
+      setSavedFormType(formType);
+      setScoreRanges([]);
       setFormType("");
       setFields([]);
       setErrors({});
@@ -620,6 +680,9 @@ const FormBuilder = () => {
               setMandatory={setMandatory}
               isPaginated={isPaginated}
               setIsPaginated={setIsPaginated}
+              scoreRanges={scoreRanges}
+              setScoreRanges={setScoreRanges}
+              scoreBounds={scaleBounds(fields)}
             />
           )}
 
@@ -638,11 +701,19 @@ const FormBuilder = () => {
               openEmojiPicker={openEmojiPicker}
               handleOptionImageUpload={handleOptionImageUpload}
               toggleOptionFreeText={toggleOptionFreeText}
-              isPaginated={isPaginated}
+              isPaginated={isPaginated && !isScale}
+              isScale={isScale}
+              handleOptionValueChange={handleOptionValueChange}
             />
           )}
 
-          {activeStep === 3 && (
+          {activeStep === 3 && isScale && (
+            <Alert severity="info" variant="outlined">
+              Escalas não usam lógica condicional nem alertas — avance para a revisão.
+            </Alert>
+          )}
+
+          {activeStep === 3 && !isScale && (
             <Step4LogicAndAnalysis
               fields={fields}
               handleFieldChange={handleFieldChange}
@@ -663,6 +734,7 @@ const FormBuilder = () => {
               quizName={quizName}
               fields={fields}
               metrics={metrics}
+              scoreRanges={scoreRanges}
               onSave={saveForm}
             />
           )}
@@ -684,11 +756,11 @@ const FormBuilder = () => {
         {showPreview && (
           <Box>
             <MobilePreview
-              title={quizName || "Questionário"}
+              title={quizName || (isScale ? "Escala" : "Questionário")}
               fields={fields}
-              isPaginated={isPaginated}
+              isPaginated={isPaginated && !isScale}
               introPage={
-                introTitle.trim() || introContent.trim()
+                !isScale && (introTitle.trim() || introContent.trim())
                   ? { title: introTitle, content: introContent, showAlways: introShowAlways }
                   : undefined
               }

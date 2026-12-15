@@ -3,6 +3,8 @@ import FieldHelpHeader from "../components/FieldHelpHeader";
 import IntroPageSection from "../components/IntroPageSection";
 import FontSizeSection from "../components/FontSizeSection";
 import PaginationSection from "../components/PaginationSection";
+import ScoreRangesSection from "../components/ScoreRangesSection";
+import { SCALE_FORM_TYPE, ScoreRangeDraft } from "../scale";
 import { HELP } from "../constants";
 
 type Props = {
@@ -23,9 +25,34 @@ type Props = {
   setMandatory: (v: boolean) => void;
   isPaginated: boolean;
   setIsPaginated: (v: boolean) => void;
+  scoreRanges: ScoreRangeDraft[];
+  setScoreRanges: React.Dispatch<React.SetStateAction<ScoreRangeDraft[]>>;
+  scoreBounds: { min: number; max: number } | null;
 };
 
 const Step2GeneralSettings: React.FC<Props> = (props) => {
+  if (props.formType === SCALE_FORM_TYPE) {
+    return (
+      <Box>
+        <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
+          A escala é aplicada pela equipe no app Profissional. O paciente não a vê.
+        </Alert>
+        <TextField
+          fullWidth
+          label="Nome da Escala"
+          value={props.quizName}
+          onChange={(e) => props.setQuizName(e.target.value)}
+          sx={{ mb: 2 }}
+        />
+        <ScoreRangesSection
+          ranges={props.scoreRanges}
+          setRanges={props.setScoreRanges}
+          bounds={props.scoreBounds}
+        />
+      </Box>
+    );
+  }
+
   if (props.formType !== "questionnaire") {
     return (
       <Alert severity="info" variant="outlined">
