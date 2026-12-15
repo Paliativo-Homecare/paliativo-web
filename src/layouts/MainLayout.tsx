@@ -24,6 +24,7 @@ import ArticleIcon from '@mui/icons-material/Article';
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import PeopleIcon from '@mui/icons-material/People';
 import BarChartIcon from '@mui/icons-material/BarChart';
+import BadgeIcon from '@mui/icons-material/Badge';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -100,6 +101,14 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
               <PeopleIcon /> {/* ✅ Ícone de Usuários */}
             </ListItemIcon>
             <ListItemText primary="Usuários" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate('/professionals')}>
+            <ListItemIcon>
+              <BadgeIcon />
+            </ListItemIcon>
+            <ListItemText primary="Profissionais do app" />
           </ListItemButton>
         </ListItem>
         <ListItem disablePadding>

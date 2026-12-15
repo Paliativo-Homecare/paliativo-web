@@ -13,6 +13,7 @@ import MainLayout from "./layouts/MainLayout";
 import UserList from "./pages/UserList";
 import UserDetail from "./pages/UserDetail";
 import ChartDashboard from "./pages/ChartDashboard";
+import Professionals from "./pages/Professionals";
 
 const PrivateRoute = ({ children }: { children: any }) => {
   const { user, isLoading } = useContext(AuthContext);
@@ -136,6 +137,16 @@ function App() {
               <PrivateRoute>
                 <MainLayout>
                   <UserDetail />
+                </MainLayout>
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/professionals"
+            element={
+              <PrivateRoute>
+                <MainLayout>
+                  <Professionals />
                 </MainLayout>
               </PrivateRoute>
             }
