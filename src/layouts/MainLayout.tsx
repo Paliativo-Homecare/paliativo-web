@@ -25,6 +25,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import PeopleIcon from '@mui/icons-material/People';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import BadgeIcon from '@mui/icons-material/Badge';
+import TuneIcon from '@mui/icons-material/Tune';
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -109,6 +110,14 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
               <BadgeIcon />
             </ListItemIcon>
             <ListItemText primary="Profissionais do app" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton onClick={() => navigate('/app-settings')}>
+            <ListItemIcon>
+              <TuneIcon />
+            </ListItemIcon>
+            <ListItemText primary="Configurações do Profissional" />
           </ListItemButton>
         </ListItem>
         <ListItem disablePadding>
